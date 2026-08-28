@@ -53,14 +53,14 @@ srcSignal = srcSignal / numTones;
 sig = zeros(numMics, L);
 for n = 1:numMics
     tau_n = (Mic_array(n,1)*sin(deg2rad(thetaX_t)) + ...
-             Mic_array(n,2)*sin(deg2rad(thetaY_t))) / c;
+        Mic_array(n,2)*sin(deg2rad(thetaY_t))) / c;
     sig(n,:) = fractionalShift(srcSignal, tau_n*Fs) + .25*randn(1,L);
 end
 
 %% Real-time source tracking via Frequency-Domain Beamforming
 %
 % WHY THIS IS EVEN FASTER NOW:
-%   By adopting the flat grid and pre-calculated tauGrid from the SRP-PHAT 
+%   By adopting the flat grid and pre-calculated tauGrid from the SRP-PHAT
 %   method, we eliminated the nested az/el loops completely.
 %   Now, the frame beamformer only does ONE Fast Fourier Transform, grabs
 %   ONE column of numbers, and does ONE matrix multiplication (weights' * X_f)
@@ -79,11 +79,11 @@ nAngles = numel(azFlat);
 sinAz = sin(deg2rad(azFlat));
 sinEl = sin(deg2rad(elFlat));
 % Pre-calculate delays for all mics across all angles (numMics x nAngles)
-tauGrid = (Mic_array(:,1)*sinAz' + Mic_array(:,2)*sinEl') / c;  
+tauGrid = (Mic_array(:,1)*sinAz' + Mic_array(:,2)*sinEl') / c;
 
-% Freq-Domain needs to lock onto a specific frequency. 
+% Freq-Domain needs to lock onto a specific frequency.
 % We will target the first tone generated in the multi-tone mix.
-targetFreq = toneFreqs(1); 
+targetFreq = toneFreqs(1);
 
 frameLen = round(0.1 * Fs); % 10 fps (Change to 0.5 * Fs to perfectly match SRP script timing)
 N = frameLen;
@@ -99,22 +99,22 @@ totalTimer = tic;
 
 for f = 1:nFrames
     frameTimer = tic;
-
+    
     idx = frameStarts(f):frameStarts(f) + frameLen - 1;
     sigFrame = single(sig(:, idx));   % numMics x N
-
+    
     % Call the newly vectorized, flattened frequency-domain power function
     powerFlat = fdsPower(sigFrame, Fs, targetFreq, tauGrid);
     powerMap = reshape(powerFlat, nEl, nAz);
-
+    
     [~, linIdx] = max(powerMap(:));
     [iEl, iAz] = ind2sub(size(powerMap), linIdx);
     estThetaX = azRange(iAz);
     estThetaY = elRange(iEl);
-
+    
     frameProcTime(f) = toc(frameTimer);
     frameTime = t(idx(1));
-
+    
     imagesc(azRange, elRange, powerMap);
     set(gca, 'YDir', 'normal');
     axis equal tight;
@@ -136,41 +136,43 @@ fprintf('\nFreq-Domain tracking: %d frames processed in %.2f s (avg %.1f ms/fram
 %% Core Frequency-Domain power computation (replaces nested loops)
 
 function powerFlat = fdsPower(sigFrame, Fs, targetFreq, tauGrid)
-    % sigFrame:  numMics x N (single)
-    % tauGrid:   numMics x nAngles, geometrically predicted lag
+% sigFrame:  numMics x N (single)
+% tauGrid:   numMics x nAngles, geometrically predicted lag
 
-    [~, N] = size(sigFrame);
-    
-    % Transform to frequency domain
-    SIG = fft(sigFrame, [], 2);
-    f = (0:N-1)*(Fs/N);
-    
-    % Find closest bin to target frequency
-    [~, freqIdx] = min(abs(f - targetFreq));
-    omega = 2 * pi * f(freqIdx);
-    
-    % Extract the specific complex frequency bin for all mics (numMics x 1)
-    X_f = SIG(:, freqIdx);
-    
-    % Compute steering weights vector for ALL angles simultaneously
-    % Weights matrix size: numMics x nAngles
-    % We use -1j so the complex conjugate transpose (') flips it to +1j
-    weights = exp(-1j * omega * tauGrid);
-    
-    % Massive inner product:
-    % (nAngles x numMics) * (numMics x 1) = (nAngles x 1)
-    y_f = weights' * X_f;
-    
-    % Power is the squared absolute magnitude of the coherently summed signals
-    powerFlat = abs(y_f).^2;
+[~, N] = size(sigFrame);
+
+% Transform to frequency domain
+SIG = fft(sigFrame, [], 2);
+f = (0:N-1)*(Fs/N);
+
+% Find closest bin to target frequency
+[~, freqIdx] = min(abs(f - targetFreq));
+omega = 2 * pi * f(freqIdx);
+
+% Extract the specific complex frequency bin for all mics (numMics x 1)
+X_f = SIG(:, freqIdx);
+
+% Compute steering weights vector for ALL angles simultaneously
+% Weights matrix size: numMics x nAngles
+% We use -1j so the complex conjugate transpose (') flips it to +1j
+weights = exp(-1j * omega * tauGrid);
+
+% Massive inner product:
+% (nAngles x numMics) * (numMics x 1) = (nAngles x 1)
+y_f = weights' * X_f;
+
+% Power is the squared absolute magnitude of the coherently summed signals
+powerFlat = abs(y_f).^2;
 end
 
 function shifted = fractionalShift(x, nSamples)
 % Used only to build the simulated test signal.
-    L = numel(x);
-    origIdx = 1:L;
-    nSamples = reshape(nSamples, 1, []);
-    queryIdx = origIdx - nSamples;
-    shifted = interp1(origIdx, double(x), queryIdx, 'linear', 0);
-    shifted = cast(shifted, 'like', x);
+L = numel(x);
+origIdx = 1:L;
+nSamples = reshape(nSamples, 1, []);
+queryIdx = origIdx - nSamples;
+shifted = interp1(origIdx, double(x), queryIdx, 'linear', 0);
+shifted = cast(shifted, 'like', x);
 end
+
+% this is just intresting  thought.
