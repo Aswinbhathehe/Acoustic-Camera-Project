@@ -1,0 +1,20 @@
+# OS generated files
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
+
+# MATLAB files
+*.asv
+*.mexw64
+*.mexw32
+*.mexa64
+*.mexmaci64
+slprj/
+sfprj/
+*.mat
+*.fig
+*.slxc
