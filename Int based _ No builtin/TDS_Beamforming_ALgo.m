@@ -88,6 +88,25 @@ fprintf('Peak Fixed-Point Energy : %ld (int64)\n', maxEnergy);
 fprintf('Processing Execution Time: %.3f seconds (%.2f ms/direction)\n', procTime, (procTime / double(nAngles)) * 1000);
 fprintf('====================================================\n');
 
+%% 8. Export Coefficients for FPGA ($readmemh format)
+fprintf('Exporting ROM coefficients for FPGA...\n');
+fileID = fopen('coeffs_rom.mem', 'w');
+for k = 1:nAngles
+    line_hex = '';
+    for n = 1:numMics
+        % Mask to ensure lengths
+        d = bitand(int16(d_int(n, k)), 63);       % 6 bits
+        w = bitand(int16(w_frac(n, k)), 1023);    % 10 bits
+        % Pack: [d (6 bits) | w (10 bits)]
+        packed = bitor(bitshift(d, 10), w);
+        % Append as 4 hex characters
+        line_hex = [line_hex, dec2hex(packed, 4)];
+    end
+    fprintf(fileID, '%s\n', line_hex);
+end
+fclose(fileID);
+fprintf('Exported coeffs_rom.mem successfully.\n');
+
 
 
 function [estThetaX, estThetaY, maxEnergy, powerMap_int64] = runTDSFixedPoint(sig_int16, d_int, w_frac, azRange, elRange)
