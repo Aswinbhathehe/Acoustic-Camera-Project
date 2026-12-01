@@ -1,0 +1,6 @@
+(fp_lib_table
+  (version 7)
+  (lib (name "Pmod_connector")(type "KiCad")(uri "F:/KiCAD/kicad-pmod-master/pmod-conn_6x2.pretty")(options "")(descr ""))
+  (lib (name "digikey-footprints")(type "KiCad")(uri "F:/KiCAD/digikey-kicad-library-master/digikey-footprints.pretty")(options "")(descr ""))
+  (lib (name "Acoustic_cam")(type "KiCad")(uri "${KIPRJMOD}/Acoustic_cam.pretty")(options "")(descr ""))
+)
